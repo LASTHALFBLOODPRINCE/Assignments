@@ -162,6 +162,12 @@ st.markdown("""
     &nbsp;+&nbsp; τ<sub>xy</sub> · sin(2θ)
 </div>
 """, unsafe_allow_html=True)
+st.markdown("""
+<div class='eq-banner'>
+    τ<sub>x'y'</sub> = −(σ<sub>x</sub> − σ<sub>y</sub>)/2 · sin(2θ)
+    &nbsp;+&nbsp; τ<sub>xy</sub> · cos(2θ)
+</div>
+""", unsafe_allow_html=True)
 
 # ── Sidebar sliders ────────────────────────────────────────────────────────────
 with st.sidebar:
