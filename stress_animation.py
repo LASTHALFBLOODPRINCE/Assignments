@@ -10,7 +10,6 @@ import numpy as np
 
 
 class StressTransformation(Scene):
-    # ── configurable parameters ──────────────────────────────────────────────
     CONFIG_PARAMS = dict(
         sigma_x=80,   # MPa
         sigma_y=40,   # MPa
@@ -24,18 +23,13 @@ class StressTransformation(Scene):
         sigma_y  = p["sigma_y"]
         tau_xy   = p["tau_xy"]
         theta    = np.radians(p["theta_deg"])
-
-        # ── background ───────────────────────────────────────────────────────
         self.camera.background_color = "#0d1117"
-
-        # ── title ────────────────────────────────────────────────────────────
         title = Text(
             "Stress Transformation", font="Courier New", font_size=32,
             color="#58a6ff"
         ).to_edge(UP, buff=0.3)
         self.play(Write(title), run_time=1)
 
-        # ── variable readout (upper-right corner) ────────────────────────────
         var_bg = RoundedRectangle(
             corner_radius=0.15, width=3.6, height=2.5,
             fill_color="#161b22", fill_opacity=0.95,
@@ -48,18 +42,14 @@ class StressTransformation(Scene):
         def make_var_line(name, value, unit, color):
             return Text(f"{name} = {value:+.1f} {unit}",
                         font="Courier New", font_size=16, color=color)
-
-        # Static lines for σx, σy, τxy — these never change
         static_lines = VGroup(
             make_var_line("σx ", sigma_x, "MPa", "#f78166"),
             make_var_line("σy ", sigma_y, "MPa", "#79c0ff"),
             make_var_line("τxy", tau_xy,  "MPa", "#56d364"),
         ).arrange(DOWN, aligned_edge=LEFT, buff=0.18).move_to(var_bg).shift(UP * 0.35)
 
-        # θ line anchor — positioned below static_lines, updated dynamically later
         theta_anchor = static_lines.get_bottom() + DOWN * 0.28
 
-        # Placeholder θ line shown before sweep starts
         theta_static = make_var_line("θ  ", p["theta_deg"], "°", "#e3b341") \
             .move_to(theta_anchor)
 
@@ -67,7 +57,6 @@ class StressTransformation(Scene):
                   *[Write(l) for l in static_lines], Write(theta_static),
                   run_time=1)
 
-        # ── equation display ─────────────────────────────────────────────────
         eq = MathTex(
             r"\sigma_{x'} = \frac{\sigma_x + \sigma_y}{2}"
             r"+ \frac{\sigma_x - \sigma_y}{2}\cos 2\theta"
@@ -76,11 +65,9 @@ class StressTransformation(Scene):
         ).to_edge(LEFT, buff=0.5).shift(UP * 1.8)
         self.play(Write(eq), run_time=2)
 
-        # ── compute result ───────────────────────────────────────────────────
         avg   = (sigma_x + sigma_y) / 2
         diff  = (sigma_x - sigma_y) / 2
 
-        # ValueTracker defined early so always_redraw can reference it
         sweep_tracker = ValueTracker(p["theta_deg"])
 
         def sx_prime_fn(theta_deg):
@@ -93,7 +80,6 @@ class StressTransformation(Scene):
             font_size=36, color="#f1c40f"
         ).next_to(eq, DOWN, buff=0.4).align_to(eq, LEFT))
 
-        # Live θ label in the corner variable box
         theta_live = always_redraw(lambda: Text(
             f"θ   = {sweep_tracker.get_value():+.1f} °",
             font="Courier New", font_size=16, color="#e3b341"
@@ -103,7 +89,6 @@ class StressTransformation(Scene):
         self.remove(theta_static)
         self.play(Write(result_tex), run_time=1)
 
-        # ── polar / rose plot: σx' vs θ ───────────────────────────────────────
         axes = Axes(
             x_range=[-180, 180, 45],
             y_range=[min(avg - abs(diff) - abs(tau_xy), 0) - 10,
@@ -127,13 +112,11 @@ class StressTransformation(Scene):
 
         self.play(Create(axes), Write(x_label), Write(y_label), run_time=1)
 
-        # plot curve
         curve = axes.plot(
             sx_prime_fn, x_range=[-180, 180], color="#58a6ff", stroke_width=2.5
         )
         self.play(Create(curve), run_time=2.5)
 
-        # ── moving dot + label — always_redraw so they track sweep_tracker ──────
         y_min = min(avg - abs(diff) - abs(tau_xy), 0) - 10
 
         dot = always_redraw(lambda: Dot(
@@ -160,9 +143,6 @@ class StressTransformation(Scene):
 
         self.play(FadeIn(dot), Write(dot_label), run_time=0.8)
         self.play(Create(h_line), Create(v_line), run_time=0.6)
-
-        # ── animate θ sweep ───────────────────────────────────────────────────
-        # sweep_tracker already defined above — just animate it
         self.play(
             sweep_tracker.animate.set_value(180),
             run_time=3, rate_func=linear
@@ -178,10 +158,7 @@ class StressTransformation(Scene):
 
         self.wait(1.5)
 
-
-# ── variant: parametric sweep scene ──────────────────────────────────────────
 class StressPolarPlot(Scene):
-    """Mohr's Circle visualization companion."""
 
     CONFIG_PARAMS = dict(sigma_x=80, sigma_y=40, tau_xy=20)
 
@@ -199,8 +176,6 @@ class StressPolarPlot(Scene):
         title = Text("Mohr's Circle", font="Courier New",
                      font_size=34, color="#58a6ff").to_edge(UP, buff=0.3)
         self.play(Write(title))
-
-        # variable corner box
         var_bg = RoundedRectangle(
             corner_radius=0.15, width=3.6, height=1.9,
             fill_color="#161b22", fill_opacity=0.95,
@@ -216,7 +191,6 @@ class StressPolarPlot(Scene):
 
         self.play(FadeIn(var_bg), *[Write(l) for l in lines])
 
-        # axes
         lim = avg + R + 15
         axes = Axes(
             x_range=[avg - R - 15, lim, 20],
@@ -237,9 +211,7 @@ class StressPolarPlot(Scene):
 
         self.play(Create(axes), Write(x_label), Write(y_label))
 
-        # Mohr's circle
         center_pt = axes.c2p(avg, 0)
-        # radius in scene units
         r_scene = axes.c2p(avg + R, 0)[0] - center_pt[0]
 
         circle = Circle(radius=r_scene, color="#58a6ff", stroke_width=2.5)
@@ -264,13 +236,11 @@ class StressPolarPlot(Scene):
         self.play(Create(diameter), FadeIn(ptA, ptB),
                   Write(ptA_lbl), Write(ptB_lbl))
 
-        # center dot
         ctr = Dot(axes.c2p(avg, 0), color="#e3b341", radius=0.08)
         ctr_lbl = MathTex(rf"C = {avg:.0f}", font_size=20,
                           color="#e3b341").next_to(ctr, DOWN, buff=0.15)
         self.play(FadeIn(ctr), Write(ctr_lbl))
 
-        # principal stresses
         sig1 = avg + R
         sig2 = avg - R
         p1 = Dot(axes.c2p(sig1, 0), color="#56d364", radius=0.1)

@@ -238,7 +238,6 @@ try:
             name="τx'y'", line=dict(color="#56d364", width=2, dash="dash"),
             hovertemplate="θ=%{x:.1f}°<br>τ=%{y:.2f} MPa<extra></extra>"
         ))
-        # current θ marker
         fig_line.add_trace(go.Scatter(
             x=[theta], y=[sx_prime],
             name=f"θ={theta}°",
@@ -322,7 +321,7 @@ try:
         st.plotly_chart(fig_mohr, use_container_width=True)
 
 except ImportError:
-    st.warning("Install plotly for interactive charts: `pip install plotly`")
+    st.warning("plotly not installed")
 MANIM_SCRIPT = os.path.join(os.path.dirname(__file__), "stress_animation.py")
 
 def inject_params(sigma_x, sigma_y, tau_xy, theta):
@@ -413,12 +412,12 @@ with st.expander("📐 About the Stress Transformation Equation"):
     > σ₁,₂ = C ± R
     """)
 
-# ── Footer ─────────────────────────────────────────────────────────────────────
-st.markdown("---")
-st.markdown(
-    "<p style='color:#484f58; font-size:.8rem; text-align:center;'>"
-    "Stress Transformation Visualizer · Built with Streamlit + Manim + Plotly"
-    "</p>",
-    unsafe_allow_html=True
+# # ── Footer ─────────────────────────────────────────────────────────────────────
+# st.markdown("---")
+# st.markdown(
+#     "<p style='color:#484f58; font-size:.8rem; text-align:center;'>"
+#     "Stress Transformation Visualizer · Built with Streamlit + Manim + Plotly"
+#     "</p>",
+#     unsafe_allow_html=True
 
-)
+# )
