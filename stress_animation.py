@@ -1,3 +1,15 @@
+
+"""
+
+Manim animation for Stress Transformation Equation:
+
+σx' = (σx + σy)/2 + (σx - σy)/2 * cos(2θ) + τxy * sin(2θ)
+
+
+
+Run with: manim -pql stress_animation.py StressTransformation
+
+"""
 from manim import *
 import numpy as np
 
