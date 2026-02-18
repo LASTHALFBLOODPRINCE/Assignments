@@ -141,7 +141,6 @@ section[data-testid="stSidebar"] {
 </style>
 """, unsafe_allow_html=True)
 
-# ── Title ─────────────────────────────────────────────────────────────────────
 st.markdown("""
 <div style='margin-bottom:0.5rem'>
     <span class='section-tag'>Solid mechanics assignment-2024UCS0094(Himanshu)</span>
@@ -392,7 +391,6 @@ if render_btn:
 
         shutil.rmtree(out_dir, ignore_errors=True)
 
-# ── Formula derivation expander ────────────────────────────────────────────────
 with st.expander("📐 About the Stress Transformation Equation"):
     st.markdown("""
     **Plane Stress Rotation**
