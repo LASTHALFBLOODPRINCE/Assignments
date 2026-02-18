@@ -144,7 +144,7 @@ section[data-testid="stSidebar"] {
 # ── Title ─────────────────────────────────────────────────────────────────────
 st.markdown("""
 <div style='margin-bottom:0.5rem'>
-    <span class='section-tag'>Solid mechanics assignment</span>
+    <span class='section-tag'>Solid mechanics assignment-2024UCS0094(Himanshu)</span>
 </div>
 <h1 style='margin:0; font-size:2.4rem; letter-spacing:-.02em'>
     Stress Transformation <span style='color:#58a6ff'>Visualizer</span>
@@ -186,7 +186,6 @@ with st.sidebar:
     ])
     render_btn = st.button("▶ Render Animation", use_container_width=True)
     st.markdown("---")
-    st.caption("Powered by Manim + Streamlit")
 theta_rad = np.radians(theta)
 avg       = (sigma_x + sigma_y) / 2
 diff      = (sigma_x - sigma_y) / 2
@@ -421,4 +420,5 @@ st.markdown(
     "Stress Transformation Visualizer · Built with Streamlit + Manim + Plotly"
     "</p>",
     unsafe_allow_html=True
+
 )
