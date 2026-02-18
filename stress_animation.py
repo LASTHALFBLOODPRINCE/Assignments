@@ -1,254 +1,150 @@
-"""
-Manim animation for Stress Transformation Equation:
-σx' = (σx + σy)/2 + (σx - σy)/2 * cos(2θ) + τxy * sin(2θ)
-
-Run with: manim -pql stress_animation.py StressTransformation
-"""
-
 from manim import *
 import numpy as np
 
+# Global styling configuration
+BG_COLOR = "#0d1117"
+STRESS_X_COLOR = "#f78166" 
+STRESS_Y_COLOR = "#79c0ff" 
+TAU_COLOR = "#56d364"      
+THETA_COLOR = "#e3b341"    
+RESULT_COLOR = "#f1c40f"   
 
 class StressTransformation(Scene):
-    CONFIG_PARAMS = dict(
-        sigma_x=80,   # MPa
-        sigma_y=40,   # MPa
-        tau_xy=20,    # MPa
-        theta_deg=30, # degrees
-    )
+    params = {
+        "sigma_x": 80,
+        "sigma_y": 40,
+        "tau_xy": 20,
+        "theta_deg": 30,
+    }
 
     def construct(self):
-        p = self.CONFIG_PARAMS
-        sigma_x  = p["sigma_x"]
-        sigma_y  = p["sigma_y"]
-        tau_xy   = p["tau_xy"]
-        theta    = np.radians(p["theta_deg"])
-        self.camera.background_color = "#0d1117"
-        title = Text(
-            "Stress Transformation", font="Courier New", font_size=32,
-            color="#58a6ff"
-        ).to_edge(UP, buff=0.3)
-        self.play(Write(title), run_time=1)
+        p = self.params
+        sigma_x, sigma_y, tau_xy = p["sigma_x"], p["sigma_y"], p["tau_xy"]
+        avg = (sigma_x + sigma_y) / 2
+        diff = (sigma_x - sigma_y) / 2
 
+        self.camera.background_color = BG_COLOR
+
+        # --- Header ---
+        title = Text("Stress Transformation", font="Courier New", font_size=32, color="#58a6ff").to_edge(UP, buff=0.3)
+        self.play(Write(title))
+
+        # --- Variable Dashboard ---
         var_bg = RoundedRectangle(
-            corner_radius=0.15, width=3.6, height=2.5,
-            fill_color="#161b22", fill_opacity=0.95,
-            stroke_color="#30363d", stroke_width=1.5
+            corner_radius=0.15, width=4.0, height=2.6, 
+            fill_color="#161b22", fill_opacity=0.95, 
+            stroke_color="#30363d"
         ).to_corner(UR, buff=0.25)
-
-        var_label = Text("Variables", font="Courier New", font_size=18,
-                         color="#8b949e").next_to(var_bg.get_top(), DOWN, buff=0.18)
-
-        def make_var_line(name, value, unit, color):
-            return Text(f"{name} = {value:+.1f} {unit}",
-                        font="Courier New", font_size=16, color=color)
+        
         static_lines = VGroup(
-            make_var_line("σx ", sigma_x, "MPa", "#f78166"),
-            make_var_line("σy ", sigma_y, "MPa", "#79c0ff"),
-            make_var_line("τxy", tau_xy,  "MPa", "#56d364"),
-        ).arrange(DOWN, aligned_edge=LEFT, buff=0.18).move_to(var_bg).shift(UP * 0.35)
+            Text(f"σx  = {sigma_x:+.1f} MPa", font="Courier New", font_size=16, color=STRESS_X_COLOR),
+            Text(f"σy  = {sigma_y:+.1f} MPa", font="Courier New", font_size=16, color=STRESS_Y_COLOR),
+            Text(f"τxy = {tau_xy:+.1f} MPa", font="Courier New", font_size=16, color=TAU_COLOR),
+        ).arrange(DOWN, aligned_edge=LEFT, buff=0.2).move_to(var_bg.get_center() + UP * 0.35)
 
-        theta_anchor = static_lines.get_bottom() + DOWN * 0.28
+        self.play(FadeIn(var_bg), Write(static_lines))
 
-        theta_static = make_var_line("θ  ", p["theta_deg"], "°", "#e3b341") \
-            .move_to(theta_anchor)
-
-        self.play(FadeIn(var_bg), Write(var_label),
-                  *[Write(l) for l in static_lines], Write(theta_static),
-                  run_time=1)
-
+        # --- Transformation Equation ---
         eq = MathTex(
-            r"\sigma_{x'} = \frac{\sigma_x + \sigma_y}{2}"
-            r"+ \frac{\sigma_x - \sigma_y}{2}\cos 2\theta"
-            r"+ \tau_{xy}\sin 2\theta",
-            font_size=34, color=WHITE
-        ).to_edge(LEFT, buff=0.5).shift(UP * 1.8)
-        self.play(Write(eq), run_time=2)
+            r"\sigma_{x'} = \frac{\sigma_x + \sigma_y}{2} + \frac{\sigma_x - \sigma_y}{2}\cos 2\theta + \tau_{xy}\sin 2\theta",
+            font_size=30, color=WHITE
+        ).to_edge(LEFT, buff=0.5).shift(UP * 2)
+        self.play(Write(eq))
 
-        avg   = (sigma_x + sigma_y) / 2
-        diff  = (sigma_x - sigma_y) / 2
-
+        # --- Dynamic Logic ---
         sweep_tracker = ValueTracker(p["theta_deg"])
 
-        def sx_prime_fn(theta_deg):
+        def get_sx_prime(theta_deg):
             th = np.radians(theta_deg)
             return avg + diff * np.cos(2*th) + tau_xy * np.sin(2*th)
 
         result_tex = always_redraw(lambda: MathTex(
-            rf"\sigma_{{x'}} = {sx_prime_fn(sweep_tracker.get_value()):.2f}"
-            r"\text{ MPa}",
-            font_size=36, color="#f1c40f"
-        ).next_to(eq, DOWN, buff=0.4).align_to(eq, LEFT))
+            rf"\sigma_{{x'}} = {get_sx_prime(sweep_tracker.get_value()):.2f} \text{{ MPa}}",
+            font_size=36, color=RESULT_COLOR
+        ).next_to(eq, DOWN, buff=0.5).align_to(eq, LEFT))
 
         theta_live = always_redraw(lambda: Text(
-            f"θ   = {sweep_tracker.get_value():+.1f} °",
-            font="Courier New", font_size=16, color="#e3b341"
-        ).move_to(theta_anchor))
+            f"θ   = {sweep_tracker.get_value():+.1f}°",
+            font="Courier New", font_size=16, color=THETA_COLOR
+        ).next_to(static_lines, DOWN, aligned_edge=LEFT, buff=0.2))
 
-        self.add(result_tex, theta_live)
-        self.remove(theta_static)
-        self.play(Write(result_tex), run_time=1)
+        self.add(theta_live)
+        self.play(FadeIn(result_tex))
 
+        # --- Graphing ---
         axes = Axes(
-            x_range=[-180, 180, 45],
-            y_range=[min(avg - abs(diff) - abs(tau_xy), 0) - 10,
-                     max(avg + abs(diff) + abs(tau_xy), 0) + 10, 20],
+            x_range=[-180, 180, 90],
+            y_range=[0, 120, 20],
             x_length=7, y_length=3.5,
-            axis_config={"color": "#484f58", "stroke_width": 1.5},
-            x_axis_config={"include_ticks": True,
-                           "numbers_to_include": [-180, -90, 0, 90, 180]},
-            y_axis_config={"include_ticks": True},
-            tips=False,
-        ).to_edge(LEFT, buff=0.5).shift(DOWN * 1.5)
-
-        x_label = axes.get_x_axis_label(
-            Text("θ  (degrees)", font="Courier New", font_size=15, color="#8b949e"),
-            direction=DOWN, buff=0.25
+            axis_config={"color": "#484f58", "include_tip": False},
+            x_axis_config={"numbers_to_include": [-180, -90, 0, 90, 180]},
+        ).to_edge(LEFT, buff=0.5).shift(DOWN * 1.2)
+        
+        labels = axes.get_axis_labels(
+            x_label=Text("θ", font_size=16, color="#8b949e"), 
+            y_label=Text("σx'", font_size=16, color="#8b949e")
         )
-        y_label = axes.get_y_axis_label(
-            Text("σx' (MPa)", font="Courier New", font_size=15, color="#8b949e"),
-            direction=LEFT, buff=0.3
-        ).rotate(PI/2)
 
-        self.play(Create(axes), Write(x_label), Write(y_label), run_time=1)
+        curve = axes.plot(lambda x: get_sx_prime(x), x_range=[-180, 180], color="#58a6ff", stroke_width=3)
+        
+        self.play(Create(axes), Create(labels))
+        self.play(Create(curve), run_time=2)
 
-        curve = axes.plot(
-            sx_prime_fn, x_range=[-180, 180], color="#58a6ff", stroke_width=2.5
-        )
-        self.play(Create(curve), run_time=2.5)
-
-        y_min = min(avg - abs(diff) - abs(tau_xy), 0) - 10
-
+        # --- Indicator Dot & Tracker Line ---
         dot = always_redraw(lambda: Dot(
-            axes.c2p(sweep_tracker.get_value(),
-                     sx_prime_fn(sweep_tracker.get_value())),
-            color="#f1c40f", radius=0.12
+            axes.c2p(sweep_tracker.get_value(), get_sx_prime(sweep_tracker.get_value())),
+            color=RESULT_COLOR, radius=0.08
         ))
-        dot_label = always_redraw(lambda: MathTex(
-            rf"\theta = {sweep_tracker.get_value():.1f}°",
-            font_size=20, color="#f1c40f"
-        ).next_to(dot, UR, buff=0.1))
+        
+        # FIX: Changed get_vertical_line to a manual Line to avoid the stroke_opacity error
+        v_line = always_redraw(lambda: Line(
+            start=axes.c2p(sweep_tracker.get_value(), 0),
+            end=axes.c2p(sweep_tracker.get_value(), get_sx_prime(sweep_tracker.get_value())),
+            color=RESULT_COLOR, 
+            stroke_width=2
+        ).set_opacity(0.6))
 
-        # drop lines also track the dot
-        h_line = always_redraw(lambda: DashedLine(
-            axes.c2p(-180, sx_prime_fn(sweep_tracker.get_value())),
-            axes.c2p(sweep_tracker.get_value(), sx_prime_fn(sweep_tracker.get_value())),
-            color="#f1c40f", stroke_width=1, dash_length=0.1
-        ))
-        v_line = always_redraw(lambda: DashedLine(
-            axes.c2p(sweep_tracker.get_value(), y_min),
-            axes.c2p(sweep_tracker.get_value(), sx_prime_fn(sweep_tracker.get_value())),
-            color="#f1c40f", stroke_width=1, dash_length=0.1
-        ))
+        self.add(v_line, dot)
 
-        self.play(FadeIn(dot), Write(dot_label), run_time=0.8)
-        self.play(Create(h_line), Create(v_line), run_time=0.6)
-        self.play(
-            sweep_tracker.animate.set_value(180),
-            run_time=3, rate_func=linear
-        )
-        self.play(
-            sweep_tracker.animate.set_value(-180),
-            run_time=3, rate_func=linear
-        )
-        self.play(
-            sweep_tracker.animate.set_value(p["theta_deg"]),
-            run_time=1.5, rate_func=smooth
-        )
-
-        self.wait(1.5)
+        # --- Final Animation Sequence ---
+        self.play(sweep_tracker.animate.set_value(180), run_time=4, rate_func=linear)
+        self.play(sweep_tracker.animate.set_value(-180), run_time=6, rate_func=linear)
+        self.play(sweep_tracker.animate.set_value(p["theta_deg"]), run_time=2)
+        self.wait(3)
 
 class StressPolarPlot(Scene):
-
-    CONFIG_PARAMS = dict(sigma_x=80, sigma_y=40, tau_xy=20)
+    params = {"sigma_x": 80, "sigma_y": 40, "tau_xy": 20}
 
     def construct(self):
-        p = self.CONFIG_PARAMS
-        self.camera.background_color = "#0d1117"
+        p = self.params
+        self.camera.background_color = BG_COLOR
+        
+        s_x, s_y, t_xy = p["sigma_x"], p["sigma_y"], p["tau_xy"]
+        avg = (s_x + s_y) / 2
+        R = np.sqrt(((s_x - s_y)/2)**2 + t_xy**2)
 
-        sigma_x = p["sigma_x"]
-        sigma_y = p["sigma_y"]
-        tau_xy  = p["tau_xy"]
-
-        avg  = (sigma_x + sigma_y) / 2
-        R    = np.sqrt(((sigma_x - sigma_y)/2)**2 + tau_xy**2)
-
-        title = Text("Mohr's Circle", font="Courier New",
-                     font_size=34, color="#58a6ff").to_edge(UP, buff=0.3)
+        title = Text("Mohr's Circle Analysis", font="Courier New", font_size=32, color="#58a6ff").to_edge(UP)
         self.play(Write(title))
-        var_bg = RoundedRectangle(
-            corner_radius=0.15, width=3.6, height=1.9,
-            fill_color="#161b22", fill_opacity=0.95,
-            stroke_color="#30363d", stroke_width=1.5
-        ).to_corner(UR, buff=0.25)
 
-        lines = VGroup(
-            Text(f"σx  = {sigma_x:+.1f} MPa", font="Courier New", font_size=16, color="#f78166"),
-            Text(f"σy  = {sigma_y:+.1f} MPa", font="Courier New", font_size=16, color="#79c0ff"),
-            Text(f"τxy = {tau_xy:+.1f} MPa",  font="Courier New", font_size=16, color="#56d364"),
-            Text(f"R   = {R:.2f} MPa",         font="Courier New", font_size=16, color="#e3b341"),
-        ).arrange(DOWN, aligned_edge=LEFT, buff=0.15).move_to(var_bg)
-
-        self.play(FadeIn(var_bg), *[Write(l) for l in lines])
-
-        lim = avg + R + 15
         axes = Axes(
-            x_range=[avg - R - 15, lim, 20],
-            y_range=[-(R + 15), R + 15, 20],
+            x_range=[avg - R - 20, avg + R + 20, 20],
+            y_range=[-(R + 20), R + 20, 20],
             x_length=7, y_length=5,
-            axis_config={"color": "#484f58"},
-            tips=False,
-        ).shift(LEFT * 1 + DOWN * 0.5)
+            axis_config={"color": "#484f58", "include_tip": False}
+        ).shift(DOWN * 0.5)
+        
+        self.play(Create(axes))
 
-        x_label = axes.get_x_axis_label(
-            Text("σ (MPa)", font="Courier New", font_size=15, color="#8b949e"),
-            direction=DOWN, buff=0.3
-        )
-        y_label = axes.get_y_axis_label(
-            Text("τ (MPa)", font="Courier New", font_size=15, color="#8b949e"),
-            direction=LEFT, buff=0.3
-        ).rotate(PI/2)
+        center_coords = axes.c2p(avg, 0)
+        edge_coords = axes.c2p(avg + R, 0)
+        radius_val = edge_coords[0] - center_coords[0]
 
-        self.play(Create(axes), Write(x_label), Write(y_label))
+        circle = Circle(radius=radius_val, color="#58a6ff", stroke_width=2).move_to(center_coords)
+        self.play(Create(circle), FadeIn(Dot(center_coords, color=THETA_COLOR)))
 
-        center_pt = axes.c2p(avg, 0)
-        r_scene = axes.c2p(avg + R, 0)[0] - center_pt[0]
+        ptA = Dot(axes.c2p(s_x, t_xy), color=STRESS_X_COLOR)
+        ptB = Dot(axes.c2p(s_y, -t_xy), color=STRESS_Y_COLOR)
+        diameter = Line(ptA.get_center(), ptB.get_center(), color="#30363d").set_opacity(0.5)
 
-        circle = Circle(radius=r_scene, color="#58a6ff", stroke_width=2.5)
-        circle.move_to(center_pt)
-
-        self.play(Create(circle), run_time=2)
-
-        # point A (sigma_x, tau_xy)
-        ptA = Dot(axes.c2p(sigma_x, tau_xy), color="#f78166", radius=0.1)
-        ptA_lbl = Text("A(σx, τxy)", font="Courier New",
-                       font_size=14, color="#f78166").next_to(ptA, UR, buff=0.08)
-
-        # point B (sigma_y, -tau_xy)
-        ptB = Dot(axes.c2p(sigma_y, -tau_xy), color="#79c0ff", radius=0.1)
-        ptB_lbl = Text("B(σy, -τxy)", font="Courier New",
-                       font_size=14, color="#79c0ff").next_to(ptB, DL, buff=0.08)
-
-        diameter = Line(axes.c2p(sigma_x, tau_xy),
-                        axes.c2p(sigma_y, -tau_xy),
-                        color="#30363d", stroke_width=1.5)
-
-        self.play(Create(diameter), FadeIn(ptA, ptB),
-                  Write(ptA_lbl), Write(ptB_lbl))
-
-        ctr = Dot(axes.c2p(avg, 0), color="#e3b341", radius=0.08)
-        ctr_lbl = MathTex(rf"C = {avg:.0f}", font_size=20,
-                          color="#e3b341").next_to(ctr, DOWN, buff=0.15)
-        self.play(FadeIn(ctr), Write(ctr_lbl))
-
-        sig1 = avg + R
-        sig2 = avg - R
-        p1 = Dot(axes.c2p(sig1, 0), color="#56d364", radius=0.1)
-        p2 = Dot(axes.c2p(sig2, 0), color="#f1c40f", radius=0.1)
-        p1_lbl = Text(f"σ1={sig1:.1f}", font="Courier New",
-                      font_size=14, color="#56d364").next_to(p1, UR, buff=0.08)
-        p2_lbl = Text(f"σ2={sig2:.1f}", font="Courier New",
-                      font_size=14, color="#f1c40f").next_to(p2, UL, buff=0.08)
-
-        self.play(FadeIn(p1, p2), Write(p1_lbl), Write(p2_lbl))
-        self.wait(2)
+        self.play(Create(diameter), FadeIn(ptA, ptB))
+        self.wait(3)
